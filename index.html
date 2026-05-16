@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TopRank Cloud — จัดอันดับออนไลน์</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&family=Bebas+Neue&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<style>
+  :root {
+    --bg: #0a0a0f; --surface: #13131a; --card: #1a1a24; --border: #2a2a3a;
+    --accent: #f0ff44; --accent-glow: rgba(240, 255, 68, 0.3);
+    --accent2: #ff4466; --accent3: #44aaff;
+    --text: #e8e8f0; --muted: #6b6b8a;
+    --gold: #ffd700; --silver: #c0c0d0; --bronze: #cd7f32;
+    --up: #44ff88; --down: #ff4466;
+    --font-display: 'Bebas Neue', cursive;
+    --font-body: 'Sarabun', sans-serif;
+    --font-mono: 'IBM Plex Mono', monospace;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: var(--bg); color: var(--text); font-family: var(--font-body); min-height: 100vh; overflow-x: hidden; line-height: 1.6; }
+  body::before { content: ''; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: radial-gradient(circle at 10% 10%, rgba(240,255,68,0.03) 0%, transparent 40%), radial-gradient(circle at 90% 90%, rgba(68,170,255,0.05) 0%, transparent 40%); pointer-events: none; z-index: 0; }
+  header { position: sticky; top: 0; z-index: 100; background: rgba(10,10,15,0.92); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); padding: 0 24px; }
+  .header-inner { max-width: 1100px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; height: 60px; }
+  .logo { font-family: var(--font-display); font-size: 28px; letter-spacing: 2px; color: var(--accent); text-shadow: 0 0 15px var(--accent-glow); display: flex; align-items: center; gap: 8px; text-decoration: none; cursor: pointer; }
+  .logo span { color: var(--text); }
+  .btn-create-main { background: var(--accent); color: #000; border: none; padding: 8px 20px; font-weight: 700; font-size: 14px; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.2s; clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%); }
+  .btn-create-main:hover { background: #fff; transform: translateY(-1px); box-shadow: 0 4px 20px var(--accent-glow); }
+  main { max-width: 1100px; margin: 0 auto; padding: 32px 24px; position: relative; z-index: 1; }
+  .section-label { font-family: var(--font-mono); font-size: 11px; color: var(--muted); letter-spacing: 3px; text-transform: uppercase; margin-bottom: 12px; }
+  .category-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 32px; }
+  .cat-btn { padding: 6px 16px; background: transparent; border: 1px solid var(--border); color: var(--muted); font-size: 14px; cursor: pointer; transition: all 0.2s; border-radius: 0; }
+  .cat-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .cat-btn.active { background: var(--accent); color: #000; border-color: var(--accent); font-weight: 700; }
+  .boards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+  .board-card { background: var(--card); border: 1px solid var(--border); overflow: hidden; cursor: pointer; transition: all 0.25s; display: flex; flex-direction: column; position: relative; }
+  .board-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: var(--accent); transform: scaleX(0); transform-origin: left; transition: transform 0.3s; }
+  .board-card:hover { border-color: rgba(240,255,68,0.3); transform: translateY(-2px); }
+  .board-card:hover::before { transform: scaleX(1); }
+  .board-thumb { width: 100%; height: 160px; background: #111; overflow: hidden; position: relative; }
+  .board-thumb img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.5s; opacity: 0.8; }
+  .board-card:hover .board-thumb img { transform: scale(1.1); opacity: 1; }
+  .board-card-body { padding: 20px; flex: 1; display: flex; flex-direction: column;}
+  .board-card-cat { font-family: var(--font-mono); font-size: 10px; color: var(--accent3); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 8px; }
+  .board-card-title { font-size: 18px; font-weight: 700; color: var(--text); margin-bottom: 6px; line-height: 1.3; }
+  .board-card-desc { font-size: 13px; color: var(--muted); margin-bottom: 16px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; flex: 1; line-height: 1.5;}
+  .board-card-footer { display: flex; align-items: center; justify-content: space-between; border-top: 1px solid var(--border); padding-top: 12px; gap: 12px; }
+  .board-leader { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }
+  .rank-badge { width: 22px; height: 22px; background: var(--gold); color: #000; font-size: 10px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-family: var(--font-mono); }
+  .leader-name { font-size: 13px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .leader-score { font-family: var(--font-mono); font-size: 12px; color: var(--up); flex-shrink: 0; }
+  .item-count { font-family: var(--font-mono); font-size: 11px; color: var(--muted); flex-shrink: 0; }
+  
+  #rankingView { display: none; }
+  .back-btn { background: none; border: 1px solid var(--border); color: var(--muted); padding: 6px 14px; font-family: var(--font-body); font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; margin-bottom: 24px; transition: all 0.2s; }
+  .back-btn:hover { border-color: var(--text); color: var(--text); background: var(--surface); }
+  .board-header { margin-bottom: 28px; display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .board-view-title { font-size: 32px; font-weight: 800; color: var(--text); line-height: 1.1; margin-bottom: 4px; }
+  
+  .btn-add-item { background: transparent; border: 1px solid var(--accent); color: var(--accent); padding: 9px 20px; font-family: var(--font-body); font-weight: 600; font-size: 14px; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.2s; flex-shrink: 0;}
+  .btn-add-item:hover { background: var(--accent); color: #000; }
+  .btn-delete-board { background: transparent; border: 1px solid var(--accent2); color: var(--accent2); padding: 9px 20px; font-family: var(--font-body); font-weight: 600; font-size: 14px; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.2s; flex-shrink: 0; }
+  .btn-delete-board:hover { background: var(--accent2); color: #fff; }
+
+  .ranking-list { display: flex; flex-direction: column; gap: 8px; }
+  .rank-item { background: var(--card); border: 1px solid var(--border); display: flex; align-items: stretch; transition: all 0.35s cubic-bezier(0.4,0,0.2,1); position: relative; overflow: hidden; }
+  .rank-item.rank-1 { border-color: rgba(255,215,0,0.4); }
+  .rank-item.rank-2 { border-color: rgba(192,192,208,0.3); }
+  .rank-item.rank-3 { border-color: rgba(205,127,50,0.3); }
+  
+  .rank-number-col { width: 56px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; border-right: 1px solid var(--border); }
+  .rank-num { font-family: var(--font-display); font-size: 28px; line-height: 1; }
+  .rank-1 .rank-num { color: var(--gold); } .rank-2 .rank-num { color: var(--silver); } .rank-3 .rank-num { color: var(--bronze); }
+  .rank-item:not(.rank-1):not(.rank-2):not(.rank-3) .rank-num { color: var(--muted); font-size: 20px; }
+  .rank-img { width: 80px; height: 80px; flex-shrink: 0; background: #111; display: flex; align-items: center; justify-content: center; border-right: 1px solid var(--border); }
+  .rank-img img { width: 100%; height: 100%; object-fit: cover; }
+  
+  .rank-content { flex: 1; padding: 14px 16px; min-width: 0; position: relative; display: flex; flex-direction: column; justify-content: center;}
+  .rank-title { font-size: 16px; font-weight: 700; color: var(--text); margin-bottom: 4px; padding-right: 30px; word-break: break-word;}
+  .rank-meta { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .rank-score-tag { font-family: var(--font-mono); font-size: 13px; color: var(--up); display: flex; align-items: center; gap: 4px; }
+  
+  .btn-delete-item { position: absolute; top: 12px; right: 16px; background: none; border: none; color: #ff336633; cursor: pointer; transition: color 0.2s; font-size: 14px; }
+  .btn-delete-item:hover { color: #ff3366; }
+  
+  .vote-col { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 12px 14px; border-left: 1px solid var(--border); flex-shrink: 0;}
+  .vote-btn { background: none; border: 1px solid var(--border); color: var(--muted); width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 13px; transition: all 0.18s; }
+  .vote-btn i { font-family: "Font Awesome 6 Free" !important; font-weight: 900 !important; display: inline-block; }
+  .vote-btn:hover { border-color: var(--text); color: var(--text); background: var(--surface); }
+  .vote-btn.active-up { background: rgba(68,255,136,0.12); border-color: var(--up); color: var(--up); }
+  .vote-btn.active-down { background: rgba(255,68,102,0.12); border-color: var(--down); color: var(--down); }
+  .vote-score { font-family: var(--font-mono); font-size: 14px; font-weight: 600; min-width: 32px; text-align: center; }
+
+  /* Loading State */
+  .loader { text-align: center; padding: 80px; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 15px; grid-column: 1/-1;}
+  .spinner { width: 40px; height: 40px; border: 3px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Modals */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.75); backdrop-filter: blur(4px); z-index: 200; display: none; align-items: center; justify-content: center; padding: 20px; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: var(--surface); border: 1px solid var(--border); width: 100%; max-width: 480px; padding: 28px; position: relative; animation: modalIn 0.2s ease; max-height: 90vh; overflow-y: auto;}
+  @keyframes modalIn { from { opacity: 0; transform: translateY(12px) scale(0.98); } to { opacity: 1; transform: none; } }
+  .modal-close { position: absolute; top: 20px; right: 20px; background: none; border: none; color: var(--muted); font-size: 18px; cursor: pointer; }
+  .form-group { margin-bottom: 16px; }
+  .form-label { display: block; font-family: var(--font-mono); font-size: 11px; color: var(--muted); text-transform: uppercase; margin-bottom: 6px; letter-spacing: 2px; }
+  .form-input, .form-select, .form-textarea { width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 10px 12px; font-family: var(--font-body); font-size: 14px; outline: none; border-radius: 0; }
+  .btn-submit { width: 100%; background: var(--accent); color: #000; border: none; padding: 12px; font-family: var(--font-body); font-weight: 800; font-size: 15px; cursor: pointer; margin-top: 8px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .btn-submit:hover { background: #fff; box-shadow: 0 4px 20px rgba(240,255,68,0.25); }
+  
+  .comments-list { max-height: 260px; overflow-y: auto; margin-bottom: 16px; display: flex; flex-direction: column; gap: 10px; padding-right: 4px; }
+  .comment-item { background: var(--bg); border: 1px solid var(--border); padding: 10px 12px; position: relative; padding-right: 35px; }
+  .comment-text { font-size: 14px; color: var(--text); line-height: 1.5; word-break: break-word;}
+  .comment-time { font-family: var(--font-mono); font-size: 10px; color: var(--muted); margin-top: 4px; }
+  .btn-delete-comment { position: absolute; top: 12px; right: 12px; background: none; border: none; color: #ff336633; cursor: pointer; transition: color 0.2s; font-size: 14px; }
+  .btn-delete-comment:hover { color: #ff3366; }
+  .comment-input-row { display: flex; gap: 8px; }
+  .btn-comment-submit { background: var(--accent3); color: #000; border: none; padding: 10px 16px; font-family: var(--font-body); font-weight: 700; font-size: 13px; cursor: pointer; white-space: nowrap; transition: all 0.2s; }
+  .btn-comment-submit:hover { background: #fff; }
+  
+  .toast { position: fixed; bottom: 24px; right: 24px; background: var(--card); border: 1px solid var(--border); border-left: 3px solid var(--accent); padding: 12px 18px; font-size: 13px; z-index: 999; animation: toastIn 0.3s ease; max-width: 280px; }
+  @keyframes toastIn { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: none; } }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <a class="logo" onclick="goHome()"><i class="fa-solid fa-ranking-star"></i>TOP<span>RANK</span><span style="font-size:12px; color:var(--accent3); font-family:var(--font-mono); margin-left:8px; padding: 2px 6px; border: 1px solid var(--accent3); border-radius: 4px;">CLOUD</span></a>
+    <button class="btn-create-main" onclick="openCreateBoard()">
+      <i class="fa-solid fa-plus"></i> สร้างกระดาน
+    </button>
+  </div>
+</header>
+
+<main>
+  <div id="homeView">
+    <div class="section-label">หมวดหมู่</div>
+    <div class="category-bar" id="categoryBar"></div>
+    <div id="boardsGrid" class="boards-grid">
+      <!-- Loading State -->
+      <div class="loader">
+        <div class="spinner"></div>
+        กำลังเชื่อมต่อฐานข้อมูล...
+      </div>
+    </div>
+  </div>
+
+  <div id="rankingView">
+    <button class="back-btn" onclick="goHome()">
+      <i class="fa-solid fa-arrow-left"></i> กลับหน้าหลัก
+    </button>
+    <div class="board-header">
+      <div class="board-header-left">
+        <div class="board-view-cat" id="viewCat" style="font-family: var(--font-mono); font-size: 10px; color: var(--accent3); letter-spacing: 3px; text-transform: uppercase; margin-bottom: 6px;"></div>
+        <h1 class="board-view-title" id="viewTitle" style="font-size: 32px; font-weight: 800; color: var(--text); line-height: 1.1; margin-bottom: 4px;"></h1>
+        <p class="board-view-desc" id="viewDesc" style="font-size: 14px; color: var(--muted);"></p>
+      </div>
+      <div id="boardActionContainer" style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+        <!-- JS inejcted buttons -->
+      </div>
+    </div>
+    <div class="ranking-list" id="rankingList"></div>
+  </div>
+</main>
+
+<!-- MODALS -->
+<div class="modal-overlay" id="modalCreateBoard">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('modalCreateBoard')"><i class="fa-solid fa-xmark"></i></button>
+    <h2 style="font-size: 20px; font-weight: 800; color: var(--text); margin-bottom: 20px; display: flex; align-items: center; gap: 8px;"><i class="fa-solid fa-layer-group" style="color: var(--accent);"></i> สร้างกระดานใหม่</h2>
+    <div class="form-group"><label class="form-label">ชื่อหัวข้อ</label><input class="form-input" id="boardTitleInput" placeholder="เช่น 10 อันดับหนัง Sci-Fi"></div>
+    <div class="form-group"><label class="form-label">URL รูปหน้าปก</label><input class="form-input" id="boardImgInput" placeholder="https://example.com/cover.jpg"></div>
+    <div class="form-group"><label class="form-label">หมวดหมู่</label>
+      <select class="form-select" id="boardCatInput">
+        <option value="ทั่วไป">ทั่วไป</option><option value="อาหาร">อาหาร</option><option value="เกม">เกม</option>
+        <option value="ภาพยนตร์">ภาพยนตร์</option><option value="เทคโนโลยี">เทคโนโลยี</option><option value="กีฬา">กีฬา</option><option value="ดนตรี">ดนตรี</option>
+      </select>
+    </div>
+    <div class="form-group"><label class="form-label">รายละเอียด (ไม่บังคับ)</label><textarea class="form-textarea" id="boardDescInput" placeholder="อธิบายเกี่ยวกับกระดานนี้..."></textarea></div>
+    <button class="btn-submit" onclick="submitCreateBoard()"><i class="fa-solid fa-check"></i> ยืนยันสร้างกระดาน</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modalAddItem">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('modalAddItem')"><i class="fa-solid fa-xmark"></i></button>
+    <h2 style="font-size: 20px; font-weight: 800; color: var(--text); margin-bottom: 20px; display: flex; align-items: center; gap: 8px;"><i class="fa-solid fa-circle-plus" style="color: var(--accent);"></i> เพิ่มตัวเลือก</h2>
+    <div class="form-group"><label class="form-label">ชื่อตัวเลือก</label><input class="form-input" id="itemTitleInput" placeholder="เช่น ผัดกะเพราไข่ดาว"></div>
+    <div class="form-group"><label class="form-label">URL รูปภาพ</label><input class="form-input" id="itemImgInput" placeholder="https://example.com/item.jpg"></div>
+    <button class="btn-submit" onclick="submitAddItem()"><i class="fa-solid fa-check"></i> เพิ่มรายการ</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modalComments">
+  <div class="modal" style="max-width: 520px">
+    <button class="modal-close" onclick="closeModal('modalComments')"><i class="fa-solid fa-xmark"></i></button>
+    <h2 style="font-size: 20px; font-weight: 800; color: var(--text); margin-bottom: 20px; display: flex; align-items: center; gap: 8px;"><i class="fa-solid fa-comments" style="color: var(--accent);"></i> <span id="commentModalTitle">ความคิดเห็น</span></h2>
+    <div class="comments-list" id="commentsList"></div>
+    <div class="comment-input-row">
+      <input class="form-input" id="commentInput" placeholder="พิมพ์ความคิดเห็น..." onkeydown="if(event.key==='Enter') submitComment()">
+      <button class="btn-comment-submit" onclick="submitComment()">ส่ง</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modalConfirm">
+  <div class="modal" style="max-width: 400px; text-align: center;">
+    <button class="modal-close" onclick="closeModal('modalConfirm')"><i class="fa-solid fa-xmark"></i></button>
+    <i class="fa-solid fa-circle-exclamation" style="font-size: 50px; color: var(--accent2); margin-bottom: 20px;"></i>
+    <h2 style="margin-bottom: 15px; font-size: 24px; color: var(--text);">ยืนยันการลบ</h2>
+    <p style="color: var(--muted); margin-bottom: 25px; font-size: 14px;">คุณแน่ใจหรือไม่ว่าต้องการลบข้อมูลนี้? ข้อมูลจะถูกลบถาวรและไม่สามารถกู้คืนได้</p>
+    <div style="display: flex; gap: 10px;">
+      <button class="btn-submit" style="background: transparent; border: 1px solid var(--border); color: var(--text); margin-top: 0;" onclick="closeModal('modalConfirm')">ยกเลิก</button>
+      <button class="btn-submit" style="background: var(--accent2); color: #fff; margin-top: 0;" onclick="executeDelete()">ลบทิ้ง</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================== -->
+<!-- FIREBASE ONLINE MULTIPLAYER LOGIC -->
+<!-- ============================================== -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+import { getAuth, signInWithCustomToken, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+import { getFirestore, collection, onSnapshot, doc, addDoc, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+// =========================================================================
+// 🟢 ขั้นตอนที่ 1: ใส่ CONFIG ของ FIREBASE ของคุณตรงนี้! (ถ้าเอาไปลง GitHub)
+// =========================================================================
+let myFirebaseConfig = {
+  apiKey: "AIzaSyC9Cx053z-HQog2j63DAcw-LrwiXTREyjo",
+  authDomain: "toprank-6c53f.firebaseapp.com",
+  projectId: "toprank-6c53f",
+  storageBucket: "toprank-6c53f.firebasestorage.app",
+  messagingSenderId: "288114033496",
+  appId: "1:288114033496:web:73d051f380e39484eddb2d"
+};
+
+// =========================================================================
+
+// เช็คว่าถ้าถูกรันใน Preview ของระบบ ให้ใช้ฐานข้อมูลชั่วคราว แต่ถ้าอยู่บน GitHub จะใช้ myFirebaseConfig
+const finalConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : myFirebaseConfig;
+const appId = typeof __app_id !== 'undefined' ? __app_id : 'toprank-community-app-v2';
+
+if (!finalConfig.apiKey && typeof __firebase_config === 'undefined') {
+    document.getElementById('boardsGrid').innerHTML = `
+      <div style="grid-column: 1/-1; text-align:center; padding: 40px; background:rgba(255,68,102,0.1); border:1px solid var(--accent2); margin-top: 20px;">
+        <i class="fa-solid fa-database" style="font-size: 40px; color:var(--accent2); margin-bottom: 15px;"></i>
+        <h2 style="color:var(--text); margin-bottom:10px;">ระบบ Cloud ยังไม่ได้เชื่อมต่อ</h2>
+        <p style="color:var(--muted); font-size:14px; max-width:500px; margin:0 auto;">
+          เพื่อใช้งานแบบออนไลน์ คุณต้องสร้างฐานข้อมูลตามไฟล์ <b>คู่มือ</b> แล้วนำโค้ด <b>firebaseConfig</b> มาวางในไฟล์ HTML (บรรทัดที่ ~460) ก่อนครับ
+        </p>
+      </div>`;
+}
+
+const app = initializeApp(finalConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+// App State
+let state = { boards: [] };
+let currentBoardId = null;
+let currentCommentItemId = null;
+let activeCategory = 'ทั้งหมด';
+let authUser = null;
+let isLoaded = false;
+let hasSeeded = false;
+const CATEGORIES = ['ทั้งหมด', 'อาหาร', 'เกม', 'ภาพยนตร์', 'เทคโนโลยี', 'กีฬา', 'ดนตรี', 'ทั่วไป'];
+
+// Data Auto-Seeder
+const generateSeedData = async (boardsRef) => {
+  const sampleBoards = [
+    {
+      title: '🇹🇭 สถานที่ท่องเที่ยวในไทย ที่ต้องไปสักครั้ง', img: 'https://images.unsplash.com/photo-1552465011-b4e21bf6e79a?auto=format&fit=crop&q=80&w=600', category: 'ทั่วไป', description: 'รวมสถานที่ที่สวยงามและน่าประทับใจที่สุดในประเทศไทย จัดอันดับโดยนักเดินทางทั่วประเทศ!', createdAt: Date.now(), creatorId: 'system',
+      items: [
+        { id: 'seed_1', title: 'เกาะพีพี จ.กระบี่', img: 'https://images.unsplash.com/photo-1534008897995-27a23e859048?auto=format&fit=crop&q=80&w=200', votes: {'sys1':1, 'sys2':1, 'sys3':1}, comments: [], creatorId: 'system', createdAt: Date.now() },
+        { id: 'seed_2', title: 'ดอยอินทนนท์ จ.เชียงใหม่', img: 'https://images.unsplash.com/photo-1588534241617-578d65ddb22b?auto=format&fit=crop&q=80&w=200', votes: {'sys1':1}, comments: [], creatorId: 'system', createdAt: Date.now() },
+      ]
+    },
+    {
+      title: '🍜 สตรีทฟู้ดไทย เมนูไหนคือที่สุด?', img: 'https://images.unsplash.com/photo-1559314809-0d155014e29e?auto=format&fit=crop&q=80&w=600', category: 'อาหาร', description: 'สตรีทฟู้ดไทยดังไกลทั่วโลก! หิวๆ แบบนี้คุณจะเลือกทานเมนูไหน?', createdAt: Date.now()-5000, creatorId: 'system',
+      items: [
+        { id: 'seed_4', title: 'ข้าวกะเพราหมูสับไข่ดาว', img: 'https://images.unsplash.com/photo-1626074353765-517a681e40be?auto=format&fit=crop&q=80&w=200', votes: {'sys1':1, 'sys2':1, 'sys3':1, 'sys4':1}, comments: [{id:'c_1', text:'เมนูสิ้นคิดที่อร่อยสุดยอด', time:Date.now(), creatorId:'system'}], creatorId: 'system', createdAt: Date.now() },
+        { id: 'seed_5', title: 'ผัดไทยกุ้งสด', img: 'https://images.unsplash.com/photo-1559339352-11d035aa65de?auto=format&fit=crop&q=80&w=200', votes: {'sys1':1, 'sys2':1}, comments: [], creatorId: 'system', createdAt: Date.now() }
+      ]
+    }
+  ];
+  for (let board of sampleBoards) {
+    try { await addDoc(boardsRef, board); } catch(e) {}
+  }
+};
+
+const initAuth = async () => {
+  try {
+    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+      await signInWithCustomToken(auth, __initial_auth_token);
+    } else {
+      await signInAnonymously(auth);
+    }
+  } catch(e) { console.error("Auth error:", e); }
+};
+
+onAuthStateChanged(auth, (user) => {
+  authUser = user;
+  if (user) {
+    const boardsRef = collection(db, 'artifacts', appId, 'public', 'data', 'boards');
+    
+    onSnapshot(boardsRef, async (snapshot) => {
+      if (snapshot.empty && !hasSeeded) {
+        hasSeeded = true;
+        await generateSeedData(boardsRef);
+        return;
+      }
+
+      state.boards = [];
+      snapshot.forEach(doc => { state.boards.push({ id: doc.id, ...doc.data() }); });
+      state.boards.sort((a,b) => (b.createdAt || 0) - (a.createdAt || 0));
+      isLoaded = true;
+
+      if (currentBoardId) renderRanking();
+      else renderHome();
+      
+      if (currentCommentItemId && document.getElementById('modalComments').classList.contains('open')) {
+          const board = state.boards.find(b => b.id === currentBoardId);
+          const item = board?.items?.find(i => i.id === currentCommentItemId);
+          if (item) renderCommentList(item);
+      }
+    }, (err) => { console.error(err); });
+  }
+});
+
+if(finalConfig.apiKey) initAuth();
+
+// Utilities
+function escHtml(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function formatTime(ts) {
+  const diff = Date.now() - ts;
+  const m = Math.floor(diff / 60000);
+  if (m < 1) return 'เมื่อกี้'; if (m < 60) return `${m} นาทีที่แล้ว`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h} ชั่วโมงที่แล้ว`; return `${Math.floor(h / 24)} วันที่แล้ว`;
+}
+function showToast(m, type='success') {
+  const t = document.createElement('div'); t.className = 'toast'; 
+  t.style.borderLeftColor = type === 'error' ? 'var(--accent2)' : 'var(--accent)';
+  t.innerHTML = `<i class="fa-solid ${type==='error'?'fa-triangle-exclamation':'fa-check'}" style="margin-right:8px; color:${type==='error'? 'var(--accent2)' : 'var(--accent)'};"></i> ${m}`;
+  document.body.appendChild(t); setTimeout(() => t.remove(), 3000);
+}
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+// Bind UI actions
+window.goHome = () => { currentBoardId = null; document.getElementById('homeView').style.display = 'block'; document.getElementById('rankingView').style.display = 'none'; renderHome(); }
+window.openBoard = (id) => { currentBoardId = id; document.getElementById('homeView').style.display = 'none'; document.getElementById('rankingView').style.display = 'block'; window.scrollTo(0,0); renderRanking(); }
+window.setCategory = (c) => { activeCategory = c; renderHome(); }
+window.openCreateBoard = () => { if(authUser) openModal('modalCreateBoard'); else showToast('รอเชื่อมต่อฐานข้อมูล', 'error'); }
+window.openAddItem = () => openModal('modalAddItem');
+window.closeModal = closeModal;
+window.openComments = (itemId) => {
+  currentCommentItemId = itemId;
+  const item = state.boards.find(b => b.id === currentBoardId)?.items.find(i => i.id === itemId);
+  if (!item) return;
+  document.getElementById('commentModalTitle').textContent = item.title;
+  renderCommentList(item);
+  openModal('modalComments');
+  setTimeout(() => document.getElementById('commentInput').focus(), 100);
+}
+
+// Rendering
+function renderHome() {
+  const bar = document.getElementById('categoryBar');
+  bar.innerHTML = CATEGORIES.map(c => `<button class="cat-btn ${c === activeCategory ? 'active' : ''}" onclick="setCategory('${c}')">${c}</button>`).join('');
+
+  const grid = document.getElementById('boardsGrid');
+  if (!isLoaded && finalConfig.apiKey) return;
+  
+  const filtered = activeCategory === 'ทั้งหมด' ? state.boards : state.boards.filter(b => b.category === activeCategory);
+
+  if (filtered.length === 0 && finalConfig.apiKey) {
+      grid.innerHTML = `<div style="grid-column: 1/-1; text-align:center; padding: 60px; color: var(--muted);"><i class="fa-solid fa-box-open" style="font-size: 40px; margin-bottom: 15px; display:block;"></i>ยังไม่มีกระดานในหมวดหมู่นี้<br>ร่วมสร้างกระดานแรกได้เลย!</div>`;
+      return;
+  }
+
+  grid.innerHTML = filtered.map(board => {
+    const itemsWithScore = (board.items || []).map(item => {
+        const score = item.votes ? Object.values(item.votes).reduce((acc, val) => acc + val, 0) : 0;
+        return { ...item, score };
+    });
+    const sorted = itemsWithScore.sort((a, b) => b.score - a.score);
+    const coverImg = board.img || (sorted[0]?.img) || '';
+    const leader = sorted[0];
+    
+    return `
+      <div class="board-card" onclick="openBoard('${board.id}')">
+        <div class="board-thumb">${coverImg ? `<img src="${escHtml(coverImg)}" alt="cover" onerror="this.style.display='none'">` : `<div style="height:100%; display:flex; align-items:center; justify-content:center;"><i class="fa-solid fa-image" style="font-size:40px; color:#222;"></i></div>`}</div>
+        <div class="board-card-body">
+          <div class="board-card-cat">${escHtml(board.category)}</div>
+          <div class="board-card-title">${escHtml(board.title)}</div>
+          <div class="board-card-desc">${escHtml(board.description || '')}</div>
+          <div class="board-card-footer">
+            ${leader ? `
+            <div class="board-leader">
+              <div class="rank-badge">1</div>
+              <div class="leader-name">${escHtml(leader.title)}</div>
+            </div>
+            ` : `<div style="color:var(--muted);font-size:13px">ยังไม่มีตัวเลือก</div>`}
+            <div class="item-count">${board.items?.length || 0} รายการ</div>
+          </div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function renderRanking() {
+  const board = state.boards.find(b => b.id === currentBoardId);
+  if (!board) return;
+  document.getElementById('viewCat').textContent = board.category;
+  document.getElementById('viewTitle').textContent = board.title;
+  document.getElementById('viewDesc').textContent = board.description || '';
+
+  const isBoardOwner = authUser && board.creatorId === authUser.uid;
+  document.getElementById('boardActionContainer').innerHTML = `
+      ${isBoardOwner ? `<button class="btn-delete-board" onclick="promptDelete('board', '${board.id}')"><i class="fa-solid fa-trash-can"></i> ลบกระดาน</button>` : ''}
+      <button class="btn-add-item" onclick="openAddItem()"><i class="fa-solid fa-plus"></i> เสนอตัวเลือก</button>
+  `;
+
+  const list = document.getElementById('rankingList');
+  if (!board.items || board.items.length === 0) {
+    list.innerHTML = `<div style="text-align:center; padding:100px 20px; color:var(--muted);"><i class="fa-solid fa-box-open" style="font-size:50px; margin-bottom:20px; display:block;"></i>ยังไม่มีตัวเลือกในกระดานนี้</div>`;
+    return;
+  }
+
+  const itemsWithScore = board.items.map(item => {
+      const score = item.votes ? Object.values(item.votes).reduce((acc, val) => acc + val, 0) : 0;
+      const myVote = (item.votes && authUser) ? item.votes[authUser.uid] : null;
+      return { ...item, score, myVote };
+  });
+
+  const sorted = itemsWithScore.sort((a, b) => b.score - a.score);
+
+  list.innerHTML = sorted.map((item, idx) => {
+    const rank = idx + 1;
+    const isOwner = authUser && item.creatorId === authUser.uid;
+    const upActive = item.myVote === 1 ? 'active-up' : '';
+    const downActive = item.myVote === -1 ? 'active-down' : '';
+    
+    return `
+      <div class="rank-item ${rank <= 3 ? 'rank-'+rank : ''}">
+        <div class="rank-number-col"><span class="rank-num">${rank}</span></div>
+        <div class="rank-img">${item.img ? `<img src="${escHtml(item.img)}" onerror="this.parentElement.innerHTML='<i class=fa-solid fa-image></i>';">` : `<i class="fa-solid fa-image"></i>`}</div>
+        <div class="rank-content">
+          ${isOwner ? `<button class="btn-delete-item" onclick="promptDelete('item', '${item.id}')" title="ลบรายการ"><i class="fa-solid fa-trash-can"></i></button>` : ''}
+          <div class="rank-title">${escHtml(item.title)}</div>
+          <div class="rank-meta">
+            <div class="rank-score-tag"><i class="fa-solid fa-arrow-trend-up"></i> ${item.score}</div>
+            <button onclick="openComments('${item.id}')" style="background:none; border:none; color:var(--muted); cursor:pointer; font-size:13px; display:flex; align-items:center; gap:5px;">
+              <i class="fa-regular fa-comment"></i> ${item.comments ? item.comments.length : 0} ความเห็น
+            </button>
+          </div>
+        </div>
+        <div class="vote-col">
+          <button class="vote-btn ${upActive}" onclick="vote('${item.id}', 1)"><i class="fa-solid fa-chevron-up"></i></button>
+          <div class="vote-score" style="color:${item.score > 0 ? 'var(--up)' : item.score < 0 ? 'var(--down)' : 'var(--muted)'}">${item.score}</div>
+          <button class="vote-btn ${downActive}" onclick="vote('${item.id}', -1)"><i class="fa-solid fa-chevron-down"></i></button>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function renderCommentList(item) {
+  const list = document.getElementById('commentsList');
+  if (!item.comments || item.comments.length === 0) { list.innerHTML = `<div style="text-align:center; padding:30px; color:var(--muted); font-size:14px;"><i class="fa-regular fa-comment" style="font-size:24px;display:block;margin-bottom:8px"></i>ยังไม่มีความคิดเห็น... เป็นคนแรกเลย!</div>`; return; }
+  list.innerHTML = item.comments.map(c => {
+    const isOwner = authUser && c.creatorId === authUser.uid;
+    return `<div class="comment-item">
+      ${isOwner ? `<button class="btn-delete-comment" onclick="promptDelete('comment', '${c.id}')"><i class="fa-solid fa-trash-can"></i></button>` : ''}
+      <div class="comment-text">${escHtml(c.text)}</div>
+      <div class="comment-time">${formatTime(c.time)}</div>
+    </div>`;
+  }).reverse().join('');
+}
+
+// Database Writes
+window.submitCreateBoard = async () => {
+  if(!authUser) return;
+  const title = document.getElementById('boardTitleInput').value.trim();
+  const img = document.getElementById('boardImgInput').value.trim();
+  if (!title) { showToast('กรุณากรอกชื่อหัวข้อ', 'error'); return; }
+  
+  const newBoard = {
+      title, img, category: document.getElementById('boardCatInput').value, 
+      description: document.getElementById('boardDescInput').value.trim(), 
+      items: [], createdAt: Date.now(), creatorId: authUser.uid
+  };
+  
+  try {
+      await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'boards'), newBoard);
+      closeModal('modalCreateBoard');
+      document.getElementById('boardTitleInput').value = ''; document.getElementById('boardImgInput').value = ''; document.getElementById('boardDescInput').value = '';
+      showToast('สร้างกระดานออนไลน์สำเร็จ!');
+  } catch(e) { console.error(e); }
+};
+
+window.submitAddItem = async () => {
+  if(!authUser) return;
+  const title = document.getElementById('itemTitleInput').value.trim();
+  const img = document.getElementById('itemImgInput').value.trim();
+  if (!title) { showToast('กรุณากรอกชื่อตัวเลือก', 'error'); return; }
+  const board = state.boards.find(b => b.id === currentBoardId);
+  if (!board) return;
+
+  const newItem = {
+      id: "item_" + Date.now() + Math.random().toString(36).substring(2, 6),
+      title, img, votes: {}, comments: [], creatorId: authUser.uid, createdAt: Date.now()
+  };
+
+  const updatedItems = [...(board.items || []), newItem];
+  try {
+      await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'boards', currentBoardId), { items: updatedItems });
+      closeModal('modalAddItem');
+      document.getElementById('itemTitleInput').value = ''; document.getElementById('itemImgInput').value = '';
+      showToast('เพิ่มตัวเลือกแล้ว!');
+  } catch(e) { console.error(e); }
+};
+
+window.vote = async (itemId, val) => {
+  if(!authUser) return;
+  const board = state.boards.find(b => b.id === currentBoardId);
+  if (!board) return;
+  
+  const updatedItems = JSON.parse(JSON.stringify(board.items || []));
+  const item = updatedItems.find(i => i.id === itemId);
+  if (!item) return;
+
+  if (!item.votes) item.votes = {};
+  if (item.votes[authUser.uid] === val) delete item.votes[authUser.uid];
+  else item.votes[authUser.uid] = val;
+
+  board.items = updatedItems; renderRanking(); // Fast update
+  try { await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'boards', currentBoardId), { items: updatedItems }); } 
+  catch(e) { console.error(e); }
+};
+
+let deleteTarget = null;
+window.promptDelete = (type, id) => { deleteTarget = { type, id }; openModal('modalConfirm'); };
+
+window.executeDelete = async () => {
+  if (!deleteTarget || !authUser) return;
+  const { type, id } = deleteTarget; closeModal('modalConfirm');
+
+  if (type === 'item') {
+      const board = state.boards.find(b => b.id === currentBoardId);
+      const itemIndex = board.items.findIndex(i => i.id === id);
+      if (board.items[itemIndex].creatorId !== authUser.uid) return;
+      
+      const updatedItems = [...board.items];
+      updatedItems.splice(itemIndex, 1);
+      board.items = updatedItems; renderRanking();
+      await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'boards', currentBoardId), { items: updatedItems });
+      showToast('ลบตัวเลือกแล้ว');
+  } else if (type === 'board') {
+      const board = state.boards.find(b => b.id === id);
+      if (board.creatorId !== authUser.uid) return;
+      goHome();
+      await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'boards', id));
+      showToast('ลบกระดานแล้ว');
+  } else if (type === 'comment') {
+      const board = state.boards.find(b => b.id === currentBoardId);
+      const updatedItems = JSON.parse(JSON.stringify(board.items || []));
+      const item = updatedItems.find(i => i.id === currentCommentItemId);
+      const commentIndex = item.comments.findIndex(c => c.id === id);
+      if (item.comments[commentIndex].creatorId !== authUser.uid) return;
+      
+      item.comments.splice(commentIndex, 1);
+      board.items = updatedItems; renderCommentList(item); renderRanking();
+      await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'boards', currentBoardId), { items: updatedItems });
+      showToast('ลบความคิดเห็นแล้ว');
+  }
+  deleteTarget = null;
+};
+
+window.submitComment = async () => {
+  if(!authUser) return;
+  const input = document.getElementById('commentInput');
+  const text = input.value.trim();
+  if (!text) return;
+  
+  const board = state.boards.find(b => b.id === currentBoardId);
+  const updatedItems = JSON.parse(JSON.stringify(board.items || []));
+  const item = updatedItems.find(i => i.id === currentCommentItemId);
+  if (!item.comments) item.comments = [];
+  
+  item.comments.push({ id: 'c_' + Date.now(), text, time: Date.now(), creatorId: authUser.uid });
+  input.value = '';
+  board.items = updatedItems; renderCommentList(item); renderRanking();
+
+  try { await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'boards', currentBoardId), { items: updatedItems }); } 
+  catch(e) { console.error(e); }
+};
+</script>
+</body>
+</html>
